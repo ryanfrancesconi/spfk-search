@@ -66,6 +66,33 @@ struct SearchRequestTests {
         #expect(try JSONDecoder().decode(SearchRequest.self, from: data) == SearchRequest(text: "rain"))
     }
 
+    // MARK: - Exact only
+
+    @Test func exactOnlyRoundTripsAsExact() throws {
+        let request = SearchRequest(criteria: token, text: "rain", scope: .displayed, exactOnly: true)
+        let data = try JSONEncoder().encode(request)
+        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+
+        #expect(object?["exact"] as? Bool == true)
+        #expect(try JSONDecoder().decode(SearchRequest.self, from: data) == request)
+    }
+
+    @Test func exactIsOmittedWhenOff() throws {
+        let request = SearchRequest(text: "rain")
+        let data = try JSONEncoder().encode(request)
+        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+
+        #expect(object?["exact"] == nil)
+        #expect(try JSONDecoder().decode(SearchRequest.self, from: data).exactOnly == false)
+    }
+
+    @Test func aKeyThisBuildDoesNotKnowIsIgnored() throws {
+        let data = Data(#"{"text": "rain", "exact": true, "reference": {"file": "12345.jpg"}, "radius": 2}"#.utf8)
+        let request = try JSONDecoder().decode(SearchRequest.self, from: data)
+
+        #expect(request == SearchRequest(text: "rain", exactOnly: true))
+    }
+
     // MARK: - Scope
 
     private let ambience = UUID(uuidString: "00000000-0000-0000-0000-00000000000A") ?? UUID()

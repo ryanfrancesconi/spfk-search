@@ -5,8 +5,8 @@ import Foundation
 /// What the search field holds: criteria built elsewhere, plus any text typed after them, and
 /// where to look.
 ///
-/// Persisted as `{"criteria": …, "text": "…", "scope": …}`, with `criteria` and `scope` absent
-/// when nil.
+/// Persisted as `{"criteria": …, "text": "…", "scope": …, "exact": true}`, with `criteria` and
+/// `scope` absent when nil and `exact` absent when false. A key this build does not know is ignored.
 public struct SearchRequest: Sendable, Hashable {
     public var criteria: SearchCriteria?
     public var text: String
@@ -14,10 +14,20 @@ public struct SearchRequest: Sendable, Hashable {
     /// `nil` leaves whatever scope the caller already shows.
     public var scope: SearchPlaylistScope?
 
-    public init(criteria: SearchCriteria? = nil, text: String = "", scope: SearchPlaylistScope? = nil) {
+    /// Match the typed text only, with no widening of any kind: nothing is searched for that the
+    /// request does not itself state.
+    public var exactOnly: Bool
+
+    public init(
+        criteria: SearchCriteria? = nil,
+        text: String = "",
+        scope: SearchPlaylistScope? = nil,
+        exactOnly: Bool = false
+    ) {
         self.criteria = criteria
         self.text = text
         self.scope = scope
+        self.exactOnly = exactOnly
     }
 
     public var isEmpty: Bool {
@@ -36,6 +46,7 @@ extension SearchRequest: Codable {
         case criteria
         case text
         case scope
+        case exactOnly = "exact"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -43,6 +54,7 @@ extension SearchRequest: Codable {
         criteria = try container.decodeIfPresent(SearchCriteria.self, forKey: .criteria)
         text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
         scope = try container.decodeIfPresent(SearchJSONValue.self, forKey: .scope).flatMap(SearchPlaylistScope.init(json:))
+        exactOnly = try container.decodeIfPresent(Bool.self, forKey: .exactOnly) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -50,5 +62,6 @@ extension SearchRequest: Codable {
         try container.encodeIfPresent(criteria, forKey: .criteria)
         try container.encode(text, forKey: .text)
         try container.encodeIfPresent(scope, forKey: .scope)
+        if exactOnly { try container.encode(true, forKey: .exactOnly) }
     }
 }
