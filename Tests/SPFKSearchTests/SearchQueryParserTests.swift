@@ -116,7 +116,7 @@ struct SearchQueryParserTests {
         #expect(criteria("-sunset") == .group(.none, [.text("sunset")]))
         #expect(criteria("-artist:x") == .group(.none, [rule("tag.artist", .contains, .text("x"))]))
         #expect(criteria("-14") == .text("-14"))
-        #expect(criteria("-\"rain on\"") == .group(.none, [.text("rain on")]))
+        #expect(criteria("-\"rain on\"") == .group(.none, [.text("\"rain on\"")]))
     }
 
     @Test func parenthesesGroup() {
@@ -129,6 +129,14 @@ struct SearchQueryParserTests {
         let result = parse("(a b")
         #expect(result.criteria == .group(.all, [.text("a"), .text("b")]))
         #expect(result.diagnostics.map(\.kind) == [.unbalancedParenthesis])
+    }
+
+    @Test func quotedFreeTextKeepsItsQuotes() {
+        #expect(criteria("\"brice creek\"") == .text("\"brice creek\""))
+        #expect(criteria("\"brice creek\" falls") == .group(.all, [.text("\"brice creek\""), .text("falls")]))
+        #expect(criteria("rain OR \"brice creek\"") == .group(.any, [.text("rain"), .text("\"brice creek\"")]))
+        #expect(criteria("\"brice creek") == .text("\"brice creek\""))
+        #expect(criteria("\"\"").isEmpty)
     }
 
     @Test func quotesGroupValuesAndFieldNames() {

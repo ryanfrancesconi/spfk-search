@@ -32,7 +32,15 @@ extension SearchQueryParser {
         }
 
         index += 1
-        return .text(field.text)
+        return .text(Self.freeText(of: field))
+    }
+
+    /// A token as free text. A quoted one keeps its quotes, so the text matcher reads it as an
+    /// exact phrase; an empty quoted run stays empty.
+    static func freeText(of token: SearchQueryToken) -> String {
+        guard token.kind == .quoted, token.text.contains(where: { !$0.isWhitespace }) else { return token.text }
+
+        return "\"\(token.text)\""
     }
 
     private func wordOperator(after start: Int) -> WordOperator? {
