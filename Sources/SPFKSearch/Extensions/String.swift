@@ -10,4 +10,11 @@ extension String {
             locale: .current
         )
     }
+
+    /// ``normalized`` with `-` and `_` read as spaces: the form search text is stored and matched in.
+    public var foldedForSearch: String {
+        normalized
+            .replacingOccurrences(of: "-", with: " ")
+            .replacingOccurrences(of: "_", with: " ")
+    }
 }
