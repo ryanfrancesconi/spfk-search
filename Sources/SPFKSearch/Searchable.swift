@@ -30,10 +30,16 @@ public protocol Searchable: Sendable, Hashable {
     /// Whether every field of ``searchableValue`` is already `normalized`, with `-` and `_` read as
     /// spaces, so ``hasNearMatch(terms:)`` can skip folding each one again. `false` by default.
     static var searchValueIsNormalized: Bool { get }
+
+    /// How many leading fields of ``searchableValue`` are the filename. A match within them ranks
+    /// above one in other metadata. 1 by default.
+    static var searchFilenameFieldCount: Int { get }
 }
 
 extension Searchable {
     public static var searchValueIsNormalized: Bool { false }
+
+    public static var searchFilenameFieldCount: Int { 1 }
 
     /// Returns `true` when this item has at least one searchable field that could plausibly
     /// match one of the given query terms - a fast O(n·m) gate before the full fuzzy scorer.
