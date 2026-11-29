@@ -19,11 +19,18 @@ enum Lemmatizer {
     ///
     /// Returns `nil` rather than the input when the lemma matches the word, so callers can skip
     /// redundant lookups.
-    static func lemma(for word: String) -> String? {
+    ///
+    /// - Parameter language: read `word` as this language. With none the tagger guesses from the
+    ///   one word, and finds no lemma for most plain plurals (`birds`, `drums`).
+    static func lemma(for word: String, language: NLLanguage? = nil) -> String? {
         guard word.isNotEmpty else { return nil }
 
         let tagger = NLTagger(tagSchemes: [.lemma])
         tagger.string = word
+
+        if let language {
+            tagger.setLanguage(language, range: word.startIndex ..< word.endIndex)
+        }
 
         guard let tag = tagger.tag(at: word.startIndex, unit: .word, scheme: .lemma).0 else {
             return nil
