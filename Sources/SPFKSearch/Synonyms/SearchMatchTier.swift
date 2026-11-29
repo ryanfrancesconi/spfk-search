@@ -43,13 +43,6 @@ public enum SearchMatchTier: Int, Sendable, Comparable, CaseIterable {
         }
     }
 
-    /// `quality` placed within ``band``. A literal score is the scorer's own and passes through.
-    public func score(quality: UnitInterval) -> UnitInterval {
-        guard self != .literal else { return quality }
-
-        return placed(quality: quality)
-    }
-
     /// The score of a ``LiteralMatch`` of this tier: `level` decides first, and a filename match
     /// ranks above a metadata match of the same level.
     public func score(level: MatchLevel, inFilename: Bool) -> UnitInterval {
@@ -65,11 +58,5 @@ public enum SearchMatchTier: Int, Sendable, Comparable, CaseIterable {
         let q = min(max(quality, 0), 1)
 
         return min(band.lowerBound + q * width, band.upperBound)
-    }
-
-    /// The quality of a scorer result in `0...1`, for ``score(quality:)``.
-    public static func quality(ofLiteralScore score: UnitInterval) -> UnitInterval {
-        let floor = QuerySearch.defaultConfig.minScore
-        return min(max((score - floor) / (1 - floor), 0), 1)
     }
 }

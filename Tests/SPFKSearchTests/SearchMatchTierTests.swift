@@ -14,7 +14,7 @@ struct SearchMatchTierTests {
         let tiers = SearchMatchTier.allCases.sorted(by: >)
 
         for (higher, lower) in zip(tiers, tiers.dropFirst()) {
-            #expect(higher.band.lowerBound > lower.score(quality: 1), "\(higher) overlaps \(lower)")
+            #expect(higher.band.lowerBound > lower.band.upperBound, "\(higher) overlaps \(lower)")
         }
     }
 
@@ -26,11 +26,6 @@ struct SearchMatchTierTests {
         for (higher, lower) in zip(order, order.dropFirst()) {
             #expect(higher.band.lowerBound > lower.band.upperBound, "\(higher) overlaps \(lower)")
         }
-    }
-
-    /// A scorer result is a literal score as it stands, so none may fall below the literal band.
-    @Test func theScorersThresholdIsInsideTheLiteralBand() {
-        #expect(SearchMatchTier.literal.band.contains(QuerySearch.defaultConfig.minScore))
     }
 
     @Test func onlyTheSynonymTiersAreRelated() {
@@ -58,27 +53,6 @@ struct SearchMatchTierTests {
             let worst = higher.score(level: .insideWord, inFilename: false)
             let best = lower.score(level: .wholeField, inFilename: true)
             #expect(worst > best, "\(higher) overlaps \(lower)")
-        }
-    }
-
-    @Test func literalScorePassesThrough() {
-        for value: UnitInterval in [0.7, 0.83, 1] {
-            #expect(SearchMatchTier.literal.score(quality: value) == value)
-        }
-    }
-
-    @Test(arguments: [SearchMatchTier.inflection, .curatedSynonym, .embeddedSynonym, .nearSpelling])
-    func inferredScoresStayInsideTheirBand(tier: SearchMatchTier) {
-        #expect(tier.score(quality: 0) == tier.band.lowerBound)
-        #expect(tier.score(quality: 1) == tier.band.upperBound)
-
-        var previous = tier.score(quality: 0)
-
-        for step in 1 ... 20 {
-            let next = tier.score(quality: UnitInterval(step) / 20)
-            #expect(next >= previous)
-            #expect(tier.band.contains(next))
-            previous = next
         }
     }
 }

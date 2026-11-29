@@ -41,6 +41,16 @@ extension Searchable {
 
     public static var searchFilenameFieldCount: Int { 1 }
 
+    /// ``searchableValue`` folded as ``SearchTextQuery`` folds its terms.
+    public var foldedSearchFields: [String] {
+        Self.searchValueIsNormalized ? searchableValue : searchableValue.map(\.foldedForSearch)
+    }
+
+    /// How `query` matches this element's fields, or `nil` when it does not.
+    public func literalMatch(for query: SearchTextQuery) -> LiteralMatch? {
+        LiteralMatcher.match(query, fields: foldedSearchFields, filenameFieldCount: Self.searchFilenameFieldCount)
+    }
+
     /// Returns `true` when this item has at least one searchable field that could plausibly
     /// match one of the given query terms - a fast O(n·m) gate before the full fuzzy scorer.
     ///
@@ -112,10 +122,7 @@ extension Searchable {
 
     /// Folded the way query terms are, so a lowercase `"explo"` finds `"EXPLOSIONS"`.
     private static func foldedForNearMatch(_ candidate: String) -> String {
-        searchValueIsNormalized ? candidate : candidate
-            .normalized
-            .replacingOccurrences(of: "-", with: " ")
-            .replacingOccurrences(of: "_", with: " ")
+        searchValueIsNormalized ? candidate : candidate.foldedForSearch
     }
 
     /// Returns the fuzzy similarity score between this instance and the query,
