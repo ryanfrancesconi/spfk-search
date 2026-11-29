@@ -64,7 +64,7 @@ public struct SearchTextQuery: Sendable, Hashable {
         }
     }
 
-    private init(groups: [[Term]], typedPhrase: String?, originalString: String) {
+    init(groups: [[Term]], typedPhrase: String?, originalString: String) {
         self.groups = groups
         self.typedPhrase = typedPhrase
         self.originalString = originalString
