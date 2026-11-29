@@ -18,9 +18,47 @@ struct SearchMatchTierTests {
         }
     }
 
-    /// A literal score passes through unchanged, so the literal band is the scorer's own range.
-    @Test func literalFloorIsTheScorersThreshold() {
-        #expect(SearchMatchTier.literal.band.lowerBound == QuerySearch.defaultConfig.minScore)
+    @Test func tiersRankInTheOrderResultsAreListed() {
+        let order: [SearchMatchTier] = [.literal, .inflection, .curatedSynonym, .embeddedSynonym, .nearSpelling]
+
+        #expect(SearchMatchTier.allCases.sorted(by: >) == order)
+
+        for (higher, lower) in zip(order, order.dropFirst()) {
+            #expect(higher.band.lowerBound > lower.band.upperBound, "\(higher) overlaps \(lower)")
+        }
+    }
+
+    /// A scorer result is a literal score as it stands, so none may fall below the literal band.
+    @Test func theScorersThresholdIsInsideTheLiteralBand() {
+        #expect(SearchMatchTier.literal.band.contains(QuerySearch.defaultConfig.minScore))
+    }
+
+    @Test func onlyTheSynonymTiersAreRelated() {
+        #expect(SearchMatchTier.allCases.filter(\.isRelated) == [.curatedSynonym, .embeddedSynonym])
+    }
+
+    /// Level decides first and the filename breaks a tie within a level, in every tier.
+    @Test(arguments: SearchMatchTier.allCases)
+    func aMatchScoresByLevelThenFilename(tier: SearchMatchTier) {
+        let levels: [MatchLevel] = [.insideWord, .wordStart, .phrase, .wholeField]
+        let ascending = levels.flatMap { level in
+            [false, true].map { tier.score(level: level, inFilename: $0) }
+        }
+
+        #expect(ascending == ascending.sorted())
+        #expect(Set(ascending).count == ascending.count)
+        #expect(ascending.allSatisfy(tier.band.contains))
+    }
+
+    /// The worst match of a tier still outranks the best match of the tier below it.
+    @Test func aMatchNeverOutranksABetterTier() {
+        let tiers = SearchMatchTier.allCases.sorted(by: >)
+
+        for (higher, lower) in zip(tiers, tiers.dropFirst()) {
+            let worst = higher.score(level: .insideWord, inFilename: false)
+            let best = lower.score(level: .wholeField, inFilename: true)
+            #expect(worst > best, "\(higher) overlaps \(lower)")
+        }
     }
 
     @Test func literalScorePassesThrough() {
@@ -29,7 +67,7 @@ struct SearchMatchTierTests {
         }
     }
 
-    @Test(arguments: [SearchMatchTier.curatedSynonym, .embeddedSynonym])
+    @Test(arguments: [SearchMatchTier.inflection, .curatedSynonym, .embeddedSynonym, .nearSpelling])
     func inferredScoresStayInsideTheirBand(tier: SearchMatchTier) {
         #expect(tier.score(quality: 0) == tier.band.lowerBound)
         #expect(tier.score(quality: 1) == tier.band.upperBound)
