@@ -4,18 +4,23 @@
 [![Swift](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fryanfrancesconi%2Fspfk-search%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/ryanfrancesconi/spfk-search)
 [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fryanfrancesconi%2Fspfk-search%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/ryanfrancesconi/spfk-search)
 
-Text search for media libraries: fuzzy scoring of free text, structured search criteria, find and
-replace, and synonym expansion. It parses and scores; it does not store or index files.
+Text search for media libraries: literal matching of typed text ranked by where it matches,
+structured search criteria, find and replace, related-word expansion and near-spelling correction.
+It parses, matches and ranks; it does not store or index files.
 
 ## Features
 
-- Fuzzy matching that tolerates typos, case and diacritics
-- Space-separated words must all match; comma-separated terms are alternatives
-- A type becomes searchable by listing its strings, most important first (`Searchable`)
+- A search finds what was typed, ignoring case, diacritics and `-`/`_`, and ranks a match by
+  where it sits: the whole field, a phrase, the start of a word, inside a word
+- Space-separated words must all match; comma-separated terms are alternatives; a quoted term is
+  an exact phrase
+- A type becomes searchable by listing its strings, filename first (`Searchable`)
 - Structured criteria (`SearchCriteria`) built in code or parsed from typed text with `AND`, `OR`
   and `NOT`, against a field vocabulary the caller supplies
 - Find and replace over plain text (`TextReplacer`)
-- Expansion of a query to related words within a vocabulary (`SynonymExpander`)
+- Widening of a query to singulars and to related words within a vocabulary (`SynonymExpander`),
+  each ranked below what was typed
+- Correction of a typed word to the nearest words a library holds (`SearchVocabularyIndex`)
 
 ## About
 

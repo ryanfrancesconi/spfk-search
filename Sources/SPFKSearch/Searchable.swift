@@ -1,30 +1,15 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-search
 
 import Foundation
-import FuzzyMatch
 import SPFKBase
 
-/// An array of strings representing the searchable fields of a type.
-///
-/// The first element is given a slight scoring boost (1.1x) to prioritize
-/// primary fields such as filename over secondary metadata like artist or album.
+/// The searchable fields of a type, filename fields first.
 public typealias SearchableValue = [String]
 
-/// A type whose instances can be searched by fuzzy text matching.
-///
-/// ```swift
-/// struct AudioFile: Searchable {
-///     let filename: String
-///     let artist: String
-///     var searchableValue: SearchableValue { [filename, artist] }
-/// }
-///
-/// let score = audioFile.similarity(to: DelimitedQuery(string: "piano"))
-/// ```
+/// A type whose instances can be searched by the text of their fields.
 public protocol Searchable: Sendable, Hashable {
-    /// The strings to match against when searching this instance.
-    ///
-    /// Place the most important field first - it receives a scoring boost.
+    /// The strings to match against when searching this instance, with the
+    /// ``searchFilenameFieldCount`` filename fields first.
     var searchableValue: SearchableValue { get }
 
     /// Whether every field of ``searchableValue`` is already `normalized`, with `-` and `_` read as
@@ -51,31 +36,13 @@ extension Searchable {
         LiteralMatcher.match(query, fields: foldedSearchFields, filenameFieldCount: Self.searchFilenameFieldCount)
     }
 
-    /// Returns `true` when this item has at least one searchable field that could plausibly
-    /// match one of the given query terms - a fast O(n·m) gate before the full fuzzy scorer.
+    /// Whether some field holds the leading two-thirds (at least three characters) of any term,
+    /// with `-` and `_` read as spaces: a cheap gate that tolerates a trailing typo
+    /// (`"percusion"` passes `"percussion"`).
     ///
-    /// Skips fuzzy scoring for ~85% of elements on a typical query - `FuzzyMatcher`'s bitmask
-    /// prefilter passes most long metadata strings regardless - and eliminates false positives like
-    /// `"sci fi"` matching `"Boom, Fire, Fire Crackle"` on shared characters alone.
+    /// Terms under three characters are not tested; when every term is, the answer is `true`.
     ///
-    /// Deliberately tolerant, to avoid false negatives:
-    ///
-    /// - **Separator normalization** - hyphens and underscores are mapped to spaces in both
-    ///   terms and candidates so `"sci-fi"` matches `"sci fi"` and vice versa.
-    ///
-    /// - **Two-thirds prefix** - only the leading `max(3, count*2/3)` characters of each
-    ///   normalized term are required to appear as a substring, which tolerates trailing
-    ///   typos and single-character insertions (e.g. `"percusion"` → checks `"perc"` →
-    ///   passes `"percussion"`, `"whistle"` → checks `"whis"` instead of `"whi"`).
-    ///
-    /// - **Short-term exclusion** - terms shorter than 3 characters are excluded from the
-    ///   gate entirely; when *all* terms are short the method returns `true` unconditionally
-    ///   so the fuzzy scorer makes the final call.
-    ///
-    /// - Parameter terms: Normalised (lowercased, diacritic-folded) query terms, typically
-    ///   from ``DelimitedQuery/array``.
-    /// - Returns: `true` if a potential match exists or all terms are too short to gate;
-    ///   `false` when no term has a near-match in any field (safe to skip fuzzy scoring).
+    /// - Parameter terms: Lowercased, diacritic-folded terms, typically ``DelimitedQuery/array``.
     public func hasNearMatch(terms: [String]) -> Bool {
         let prefixes = Self.nearMatchPrefixes(terms)
         guard prefixes.isNotEmpty else { return true }
@@ -84,30 +51,6 @@ extension Searchable {
             let folded = Self.foldedForNearMatch(candidate)
             return prefixes.contains { folded.contains($0) }
         }
-    }
-
-    /// ``hasNearMatch(terms:)`` for each of `query`'s ``DelimitedQuery/termGroups``: `true` when
-    /// every group has a near-match in some field, or one of its
-    /// ``DelimitedQuery/wholeQueryTerms`` does. A group of short words only is skipped; when every
-    /// group is, only the whole-query terms gate.
-    public func hasNearMatch(query: DelimitedQuery) -> Bool {
-        guard query.termGroups.count > 1 else { return hasNearMatch(terms: query.array) }
-
-        let groups = query.termGroups
-            .map(Self.nearMatchPrefixes)
-            .filter(\.isNotEmpty)
-
-        let wholeQuery = Self.nearMatchPrefixes(query.wholeQueryTerms)
-
-        guard groups.isNotEmpty || wholeQuery.isNotEmpty else { return true }
-
-        let candidates = searchableValue.map(Self.foldedForNearMatch)
-
-        func anyContains(_ prefixes: [String]) -> Bool {
-            candidates.contains { candidate in prefixes.contains { candidate.contains($0) } }
-        }
-
-        return (groups.isNotEmpty && groups.allSatisfy(anyContains)) || anyContains(wholeQuery)
     }
 
     /// The leading two-thirds of each term of at least three characters, separators flattened.
@@ -123,46 +66,5 @@ extension Searchable {
     /// Folded the way query terms are, so a lowercase `"explo"` finds `"EXPLOSIONS"`.
     private static func foldedForNearMatch(_ candidate: String) -> String {
         searchValueIsNormalized ? candidate : candidate.foldedForSearch
-    }
-
-    /// Returns the fuzzy similarity score between this instance and the query,
-    /// or `nil` if no term meets the minimum score threshold.
-    ///
-    /// - Parameters:
-    ///   - query: The parsed search query.
-    ///   - minimumScore: The minimum similarity score (0-1) required to return a result.
-    /// - Returns: The best match score, or `nil` if below the threshold.
-    public func similarity(
-        to query: DelimitedQuery,
-        minimumScore: UnitInterval
-    ) -> UnitInterval? {
-        let querySearch = QuerySearch(
-            searchableValue: searchableValue,
-            query: query,
-            minimumScore: minimumScore
-        )
-
-        return querySearch.similarity
-    }
-
-    /// Returns the fuzzy similarity score between this instance and the query,
-    /// or `nil` if no term meets the config's minimum score.
-    ///
-    /// - Parameters:
-    ///   - query: The parsed search query.
-    ///   - matchConfig: Matching configuration. Defaults to ``QuerySearch/defaultConfig``.
-    /// - Returns: The best match score, or `nil` if below the threshold.
-    public func similarity(
-        to query: DelimitedQuery,
-        matchConfig: MatchConfig? = nil
-
-    ) -> UnitInterval? {
-        let querySearch = QuerySearch(
-            searchableValue: searchableValue,
-            query: query,
-            matchConfig: matchConfig
-        )
-
-        return querySearch.similarity
     }
 }

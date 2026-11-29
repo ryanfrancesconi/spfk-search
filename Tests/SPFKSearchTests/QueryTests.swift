@@ -1,7 +1,6 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-search
 
 import Foundation
-import FuzzyMatch
 import Numerics
 import SPFKBase
 import SPFKTesting
@@ -100,5 +99,14 @@ final class QueryTests: TestCaseModel {
         #expect(query.array.contains("bas"))
         #expect(query.array.contains("drums"))
         #expect(query.array.contains("drum"))
+    }
+
+    @Test func alternativesStandInForTheirOwnWord() {
+        let query = DelimitedQuery(string: "airport runway").expanded { group in
+            group.contains("runway") ? ["terminal"] : []
+        }
+
+        #expect(query.termGroups == [["airport"], ["runway", "terminal"]])
+        #expect(query.array.contains("terminal"))
     }
 }
