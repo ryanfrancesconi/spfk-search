@@ -27,27 +27,54 @@ extension SimilarityIndex {
         }
     }
 
-    static func floats(fromFloat16Bits bits: [UInt16]) throws -> [Float] {
-        var floats = [Float](repeating: 0, count: bits.count)
-        guard bits.isEmpty == false else { return floats }
+    /// `1 / |row|` for each half-precision row, a chunk at a time.
+    ///
+    /// - Throws: ``SimilarityError/invalidRow(_:)`` as ``normalizeRows(_:dimension:)`` does.
+    static func reciprocalLengths(_ bits: [UInt16], dimension: Int) throws -> [Float] {
+        let count = bits.count / dimension
+        var scales = [Float](repeating: 0, count: count)
+        var chunk = [Float](repeating: 0, count: min(count, chunkRows) * dimension)
 
-        var bits = bits
-        let error = bits.withUnsafeMutableBufferPointer { source in
-            floats.withUnsafeMutableBufferPointer { destination in
-                var source = vImage_Buffer(
-                    data: source.baseAddress, height: 1, width: vImagePixelCount(source.count),
-                    rowBytes: source.count * MemoryLayout<UInt16>.stride
-                )
-                var destination = vImage_Buffer(
-                    data: destination.baseAddress, height: 1, width: vImagePixelCount(destination.count),
-                    rowBytes: destination.count * MemoryLayout<Float>.stride
-                )
-                return vImageConvert_Planar16FtoPlanarF(&source, &destination, vImage_Flags(kvImageNoFlags))
+        try bits.withUnsafeBufferPointer { bits in
+            guard let base = bits.baseAddress else { return }
+
+            for start in stride(from: 0, to: count, by: chunkRows) {
+                let rows = min(chunkRows, count - start)
+                try convert(base + start * dimension, values: rows * dimension, into: &chunk)
+
+                try chunk.withUnsafeBufferPointer { chunk in
+                    guard let values = chunk.baseAddress else { return }
+
+                    for row in 0 ..< rows {
+                        var sumOfSquares: Float = 0
+                        vDSP_svesq(values + row * dimension, 1, &sumOfSquares, vDSP_Length(dimension))
+
+                        guard sumOfSquares.isFinite, sumOfSquares > 0 else { throw SimilarityError.invalidRow(start + row) }
+                        scales[start + row] = 1 / sumOfSquares.squareRoot()
+                    }
+                }
             }
         }
 
+        return scales
+    }
+
+    /// Converts `values` half-precision values at `source` into the front of `destination`.
+    static func convert(_ source: UnsafePointer<UInt16>, values: Int, into destination: inout [Float]) throws {
+        let error = destination.withUnsafeMutableBufferPointer { destination in
+            // vImage reads the source through a mutable pointer but does not write it.
+            var source = vImage_Buffer(
+                data: UnsafeMutableRawPointer(mutating: source), height: 1, width: vImagePixelCount(values),
+                rowBytes: values * MemoryLayout<UInt16>.stride
+            )
+            var destination = vImage_Buffer(
+                data: destination.baseAddress, height: 1, width: vImagePixelCount(values),
+                rowBytes: values * MemoryLayout<Float>.stride
+            )
+            return vImageConvert_Planar16FtoPlanarF(&source, &destination, vImage_Flags(kvImageNoFlags))
+        }
+
         guard error == kvImageNoError else { throw SimilarityError.nonFinite }
-        return floats
     }
 }
 
@@ -56,13 +83,22 @@ extension SimilarityIndex {
 extension SimilarityIndex {
     /// The `limit` best of `scores` as matches, best first, ties to the earlier row. A bounded heap,
     /// so O(rows × log limit).
-    static func best(_ scores: [Float], limit: Int) -> [Match] {
+    ///
+    /// - Parameter candidates: The rows to choose from, each once; `nil` for every row.
+    static func best(_ scores: [Float], limit: Int, candidates: [Int]? = nil) -> [Match] {
+        if let candidates {
+            return best(scores, limit: limit, rows: candidates)
+        }
+        return best(scores, limit: limit, rows: scores.indices)
+    }
+
+    private static func best(_ scores: [Float], limit: Int, rows: some Collection<Int>) -> [Match] {
         func isBetter(_ a: Int, _ b: Int) -> Bool {
             scores[a] != scores[b] ? scores[a] > scores[b] : a < b
         }
 
-        guard limit < scores.count else {
-            return scores.indices.sorted(by: isBetter).map { Match(row: $0, score: scores[$0]) }
+        guard limit < rows.count else {
+            return rows.sorted(by: isBetter).map { Match(row: $0, score: scores[$0]) }
         }
 
         // A heap of the best seen so far, whose root is the worst of them.
@@ -92,7 +128,7 @@ extension SimilarityIndex {
             }
         }
 
-        for row in scores.indices {
+        for row in rows {
             if heap.count < limit {
                 heap.append(row)
                 siftUp(heap.count - 1)
