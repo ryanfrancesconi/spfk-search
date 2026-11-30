@@ -208,7 +208,7 @@ final class LiteralMatcherTests {
         }
 
         #expect(matches.map(\.tier) == matches.map(\.tier).sorted(by: >))
-        #expect(Set(matches.map(\.tier)) == Set(SearchMatchTier.allCases))
+        #expect(Set(matches.map(\.tier)) == Set(SearchMatchTier.allCases).subtracting([.content, .similarity]))
     }
 
     // MARK: Storage

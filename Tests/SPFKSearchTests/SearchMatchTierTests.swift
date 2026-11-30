@@ -19,7 +19,9 @@ struct SearchMatchTierTests {
     }
 
     @Test func tiersRankInTheOrderResultsAreListed() {
-        let order: [SearchMatchTier] = [.literal, .inflection, .curatedSynonym, .embeddedSynonym, .nearSpelling]
+        let order: [SearchMatchTier] = [
+            .literal, .inflection, .curatedSynonym, .embeddedSynonym, .content, .similarity, .nearSpelling,
+        ]
 
         #expect(SearchMatchTier.allCases.sorted(by: >) == order)
 
@@ -28,8 +30,21 @@ struct SearchMatchTierTests {
         }
     }
 
-    @Test func onlyTheSynonymTiersAreRelated() {
-        #expect(SearchMatchTier.allCases.filter(\.isRelated) == [.curatedSynonym, .embeddedSynonym])
+    /// A content match counts as related; a match by similarity to a reference does not.
+    @Test func theSynonymAndContentTiersAreRelated() {
+        #expect(SearchMatchTier.allCases.filter(\.isRelated) == [.curatedSynonym, .embeddedSynonym, .content])
+    }
+
+    /// Rank 0 scores best, every rank stays in the band, and no two ranks tie.
+    @Test(arguments: [SearchMatchTier.content, .similarity])
+    func aRankedMatchScoresByRank(tier: SearchMatchTier) {
+        for count in [1, 2, 50, 200] {
+            let scores = (0 ..< count).map { tier.score(rank: $0, of: count) }
+
+            #expect(scores == scores.sorted(by: >))
+            #expect(Set(scores).count == count)
+            #expect(scores.allSatisfy(tier.band.contains))
+        }
     }
 
     /// Level decides first and the filename breaks a tie within a level, in every tier.
