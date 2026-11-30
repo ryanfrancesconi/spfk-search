@@ -5,8 +5,9 @@
 [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fryanfrancesconi%2Fspfk-search%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/ryanfrancesconi/spfk-search)
 
 Text search for media libraries: literal matching of typed text ranked by where it matches,
-structured search criteria, find and replace, related-word expansion and near-spelling correction.
-It parses, matches and ranks; it does not store or index files.
+structured search criteria, find and replace, related-word expansion and near-spelling correction,
+and similarity: ranking files by vectors of their content against a reference file, a place or typed
+words. It parses, matches and ranks; it does not store or index files, and computes no vectors.
 
 ## Features
 
@@ -21,6 +22,9 @@ It parses, matches and ranks; it does not store or index files.
 - Widening of a query to singulars and to related words within a vocabulary (`SynonymExpander`),
   each ranked below what was typed
 - Correction of a typed word to the nearest words a library holds (`SearchVocabularyIndex`)
+- A search request can carry a reference (files, or a place) as well as text and criteria
+- Similarity vectors, the protocols a model's media and text halves conform to, and a brute-force
+  cosine top-K index over half-precision rows (`SimilarityIndex`)
 
 ## About
 
