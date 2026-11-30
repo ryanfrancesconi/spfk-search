@@ -11,6 +11,10 @@ let package = Package(
             name: "SPFKSearch",
             targets: ["SPFKSearch"]
         ),
+
+        // Similarity search speed -- see Sources/SimilarityBench. An executable because the numbers
+        // only mean anything compiled `-O`.
+        .executable(name: "spfk-similarity-bench", targets: ["SimilarityBench"]),
     ],
     dependencies: [
         .package(url: "https://github.com/ryanfrancesconi/spfk-base", from: "1.2.2"),
@@ -23,6 +27,13 @@ let package = Package(
                 .product(name: "SPFKBase", package: "spfk-base"),
             ],
 
+        ),
+        .executableTarget(
+            name: "SimilarityBench",
+            dependencies: [
+                .targetItem(name: "SPFKSearch", condition: nil),
+                .product(name: "SPFKBench", package: "spfk-testing"),
+            ]
         ),
         .testTarget(
             name: "SPFKSearchTests",
