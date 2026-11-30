@@ -14,16 +14,11 @@ public struct PlaylistFilterMatches: Sendable, Equatable {
     /// The offsets into ``urls`` reached through related words rather than as typed.
     public let related: IndexSet
 
-    /// The words searched in place of what was typed; empty when the matches answer the text as
-    /// typed.
-    public let shownInstead: [String]
-
-    public init(urls: [URL], indexes: [Int], related: IndexSet = [], shownInstead: [String] = []) {
+    public init(urls: [URL], indexes: [Int], related: IndexSet = []) {
         precondition(urls.count == indexes.count)
         self.urls = urls
         self.indexes = indexes
         self.related = related
-        self.shownInstead = shownInstead
     }
 
     /// The files reached through related words.
