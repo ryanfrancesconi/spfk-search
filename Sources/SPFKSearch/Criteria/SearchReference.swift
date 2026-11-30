@@ -56,21 +56,26 @@ extension FileReference: Codable {
 
 /// What a search's results are compared against, stated by the request rather than typed.
 ///
-/// Persisted as an object with one key naming the kind: `{"files": […]}`.
+/// Persisted as an object with one key naming the kind: `{"files": […]}` or `{"place": …}`.
 public enum SearchReference: Sendable, Hashable {
     /// Files whose content the results resemble; several are compared as their mean.
     case files([FileReference])
+
+    /// A place the results lie within, nearest first.
+    case place(SearchPlace)
 
     /// The files compared against; none for any other kind.
     public var files: [FileReference] {
         switch self {
         case let .files(files): files
+        case .place: []
         }
     }
 
     public var isEmpty: Bool {
         switch self {
         case let .files(files): files.isEmpty
+        case let .place(place): place.centers.isEmpty
         }
     }
 }
@@ -78,11 +83,17 @@ public enum SearchReference: Sendable, Hashable {
 extension SearchReference: Codable {
     enum CodingKeys: String, CodingKey {
         case files
+        case place
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self = .files(try container.decode([FileReference].self, forKey: .files))
+
+        if let place = try container.decodeIfPresent(SearchPlace.self, forKey: .place) {
+            self = .place(place)
+        } else {
+            self = .files(try container.decode([FileReference].self, forKey: .files))
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -90,6 +101,7 @@ extension SearchReference: Codable {
 
         switch self {
         case let .files(files): try container.encode(files, forKey: .files)
+        case let .place(place): try container.encode(place, forKey: .place)
         }
     }
 }
@@ -99,6 +111,7 @@ extension SearchReference {
     public func excluding(files urls: Set<URL>) -> SearchReference {
         switch self {
         case let .files(files): .files(files.filter { !urls.contains($0.url) })
+        case .place: self
         }
     }
 }

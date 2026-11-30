@@ -21,7 +21,8 @@ public enum SearchMatchTier: Int, Sendable, Comparable, CaseIterable {
     case embeddedSynonym
     /// A file whose content is near a typed phrase in a ``SimilarityTextEncoder``'s vector space.
     case content
-    /// A file whose content is near a reference file's, by ``SimilarityProvider``.
+    /// A file ranked against a request's reference: its content near a reference file's, by
+    /// ``SimilarityProvider``, or its location near a ``SearchPlace``'s centers.
     case similarity
     /// A word of the library spelled close to a typed one, searched when nothing matched as typed.
     case nearSpelling
