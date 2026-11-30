@@ -8,4 +8,12 @@ public protocol SimilarityTextEncoder: Sendable {
     var id: SimilarityProviderID { get }
 
     func encode(_ text: String) async throws -> SimilarityVector
+
+    /// Loads what ``encode(_:)`` needs now, so the first phrase does not wait for it. The default
+    /// does nothing.
+    func load() async throws
+}
+
+extension SimilarityTextEncoder {
+    public func load() async throws {}
 }
