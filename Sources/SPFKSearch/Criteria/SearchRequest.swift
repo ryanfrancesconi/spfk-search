@@ -71,8 +71,8 @@ extension SearchRequest: Codable {
         scope = try container.decodeIfPresent(SearchJSONValue.self, forKey: .scope).flatMap(SearchPlaylistScope.init(json:))
         exactOnly = try container.decodeIfPresent(Bool.self, forKey: .exactOnly) ?? false
 
-        // A kind this build does not name has no key it can read, and is no reference.
-        if container.contains(.reference),
+        // A kind this build does not name has no key it can read, and is no reference; nor is null.
+        if container.contains(.reference), try !container.decodeNil(forKey: .reference),
            try !container.nestedContainer(keyedBy: SearchReference.CodingKeys.self, forKey: .reference).allKeys.isEmpty {
             let decoded = try container.decode(SearchReference.self, forKey: .reference)
             reference = decoded.isEmpty ? nil : decoded

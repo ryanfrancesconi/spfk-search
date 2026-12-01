@@ -79,6 +79,13 @@ struct SearchRequestReferenceTests {
         #expect(decoded == SearchRequest(text: "rain"))
     }
 
+    @Test func aNullReferenceIsNoReference() throws {
+        let data = Data(#"{"text":"rain","reference":null}"#.utf8)
+        let decoded = try JSONDecoder().decode(SearchRequest.self, from: data)
+
+        #expect(decoded == SearchRequest(text: "rain"))
+    }
+
     @Test func aRangeThatIsNotTwoAscendingTimesIsRefused() {
         for range in ["[1]", "[4, 1]", "[1, 2, 3]"] {
             let data = Data(#"{"text":"","reference":{"files":[{"url":"file:///a.wav","range":\#(range)}]}}"#.utf8)
