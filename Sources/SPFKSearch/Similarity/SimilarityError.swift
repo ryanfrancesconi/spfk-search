@@ -13,6 +13,8 @@ public enum SimilarityError: Error, Equatable, Sendable, LocalizedError {
     case dimensionMismatch(expected: Int, actual: Int)
     /// A row of an index that is zero or holds a non-finite value.
     case invalidRow(Int)
+    /// `actual` vectors for `expected` words.
+    case countMismatch(expected: Int, actual: Int)
 
     public var errorDescription: String? {
         switch self {
@@ -26,6 +28,8 @@ public enum SimilarityError: Error, Equatable, Sendable, LocalizedError {
             "The vector has \(actual) values where \(expected) were expected."
         case let .invalidRow(row):
             "Row \(row) of the index is zero or not finite."
+        case let .countMismatch(expected, actual):
+            "There are \(actual) vectors where \(expected) were expected."
         }
     }
 }

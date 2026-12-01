@@ -25,6 +25,8 @@ words. It parses, matches and ranks; it does not store or index files, and compu
 - A search request can carry a reference (files, or a place) as well as text and criteria
 - Similarity vectors, the protocols a model's media and text halves conform to, and a brute-force
   cosine top-K index over half-precision rows (`SimilarityIndex`)
+- Content keywords: a bundled list of common words, encoded once by a model's text half and
+  cached, and the words of it a file's vector scores at or above a calibrated floor
 
 ## About
 

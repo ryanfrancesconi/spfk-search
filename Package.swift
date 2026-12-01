@@ -26,7 +26,9 @@ let package = Package(
             dependencies: [
                 .product(name: "SPFKBase", package: "spfk-base"),
             ],
-
+            resources: [
+                .copy("Resources/ContentKeywords.txt"),
+            ]
         ),
         .executableTarget(
             name: "SimilarityBench",

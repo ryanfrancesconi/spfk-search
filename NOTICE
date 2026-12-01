@@ -1,0 +1,18 @@
+spfk-search
+
+Sources/SPFKSearch/Resources/ContentKeywords.txt is a list of words selected
+and adapted from the class names of the Open Images Dataset V7 image-level
+annotations, which are licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0).
+
+Original work
+  Open Images Dataset V7, Google LLC.
+  Source: https://storage.googleapis.com/openimages/web/index.html
+  License: https://creativecommons.org/licenses/by/4.0/
+
+Changes
+  Names a person verified present on at least five photos of the
+  validation set were kept; colors, anatomy fragments, compound catch-alls
+  and vague labels were dropped; parenthetical disambiguations were
+  removed, some names changed to a plainer or American spelling,
+  duplicates merged and every name lowercased.
