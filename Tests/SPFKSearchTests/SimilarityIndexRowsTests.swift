@@ -72,6 +72,35 @@ struct SimilarityIndexRowsTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func aGivenCenterScoresARowTheSameWhicheverRowsAreSearched(halfPrecision: Bool) throws {
+        let dimension = 8
+        let floats = integerRows(count: 9000, dimension: dimension)
+        let subset = [3, 4100, 8999]
+
+        let index = halfPrecision
+            ? try SimilarityIndex(dimension: dimension, float16Bits: halfBits(floats))
+            : try SimilarityIndex(dimension: dimension, rows: floats)
+        let query = try SimilarityVector(query)
+        let center = try index.mean()
+
+        let everyRow = try index.nearest(to: query, limit: index.count, center: center)
+        let all = Dictionary(uniqueKeysWithValues: everyRow.map { ($0.row, $0.score) })
+        let centeredOnAll = try scoresByRow(index, query, centered: true)
+
+        for row in subset {
+            let alone = try #require(index.nearest(to: query, limit: 1, center: center, rows: [row]).first)
+            let expected = try #require(all[row])
+
+            #expect(abs(alone.score - expected) < 1e-5, "row \(row)")
+            #expect(abs(expected - (centeredOnAll[row] ?? .nan)) < 1e-5, "the mean of every row is what centering all rows uses")
+        }
+
+        #expect(throws: SimilarityError.self) {
+            try index.nearest(to: query, limit: 1, center: [0, 1])
+        }
+    }
+
     @Test func restrictedRankingIsBestFirstWithTiesToTheEarlierRow() throws {
         let index = try SimilarityIndex(dimension: 2, rows: [1, 0, 0, 1, 1, 0, 1, 1, 1, 0])
 

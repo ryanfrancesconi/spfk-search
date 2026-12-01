@@ -33,9 +33,7 @@ extension SimilarityIndex {
     /// The cosine of `r - m` and `q - m` for mean row `m`, from one pass computing `r·(q - m)` and
     /// `r·m`: `|r - m|² = 1 - 2 r·m + |m|²` because every row is unit length once scaled.
     ///
-    /// - Parameter candidates: The rows `m` is the mean of; `nil` for every row.
-    func centeredScores(_ query: [Float], candidates: [Int]?) throws -> [Float] {
-        let mean = try meanRow(candidates: candidates)
+    func centeredScores(_ query: [Float], mean: [Float]) throws -> [Float] {
         let shifted = zip(query, mean).map { $0 - $1 }
         let shiftedLength = vDSP.sumOfSquares(shifted).squareRoot()
         let meanDotShifted = vDSP.dot(mean, shifted)
@@ -71,9 +69,18 @@ extension SimilarityIndex {
         return scores
     }
 
-    /// The mean of the unit rows among `candidates`, as a weighted sum: each row's weight is its
-    /// scale, or zero outside `candidates`.
-    private func meanRow(candidates: [Int]?) throws -> [Float] {
+    /// The mean of every row at unit length, a `center` for ``nearest(to:limit:centered:center:rows:)``.
+    /// O(rows × dimension).
+    ///
+    /// - Throws: ``SimilarityError/empty`` for an index with no rows, `CancellationError`.
+    public func mean() throws -> [Float] {
+        guard count > 0 else { throw SimilarityError.empty }
+        return try meanRow(candidates: nil)
+    }
+
+    /// The mean of the unit rows among `candidates`, every row for `nil`, as a weighted sum: each
+    /// row's weight is its scale, or zero outside `candidates`.
+    func meanRow(candidates: [Int]?) throws -> [Float] {
         var weights: [Float]
         if let candidates {
             weights = [Float](repeating: 0, count: count)

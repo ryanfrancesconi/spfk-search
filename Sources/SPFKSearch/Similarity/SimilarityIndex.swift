@@ -71,10 +71,18 @@ public struct SimilarityIndex: Sendable {
     /// - Parameters:
     ///   - centered: Subtract the mean of the rows searched from them and the query before
     ///     comparing, which discounts what every row has in common.
+    ///   - center: Subtract this instead, whatever `centered` says: ``mean()`` gives a row the
+    ///     same score whichever rows are searched with it.
     ///   - rows: Search only these rows; `nil` searches all. Rows outside the index are ignored.
-    /// - Throws: ``SimilarityError`` for a query of another dimension, `CancellationError`.
-    public func nearest(to query: SimilarityVector, limit: Int, centered: Bool = false, rows: [Int]? = nil) throws -> [Match] {
-        try nearest(to: [query], limit: limit, centered: centered, rows: rows)
+    /// - Throws: ``SimilarityError`` for a query or center of another dimension, `CancellationError`.
+    public func nearest(
+        to query: SimilarityVector,
+        limit: Int,
+        centered: Bool = false,
+        center: [Float]? = nil,
+        rows: [Int]? = nil
+    ) throws -> [Match] {
+        try nearest(to: [query], limit: limit, centered: centered, center: center, rows: rows)
     }
 
     /// The `limit` rows nearest the mean of `queries`.
@@ -82,6 +90,7 @@ public struct SimilarityIndex: Sendable {
         to queries: [SimilarityVector],
         limit: Int,
         centered: Bool = false,
+        center: [Float]? = nil,
         rows: [Int]? = nil
     ) throws -> [Match] {
         guard queries.isEmpty == false else { throw SimilarityError.empty }
@@ -91,13 +100,16 @@ public struct SimilarityIndex: Sendable {
         guard query.dimension == dimension else {
             throw SimilarityError.dimensionMismatch(expected: dimension, actual: query.dimension)
         }
+        if let center, center.count != dimension {
+            throw SimilarityError.dimensionMismatch(expected: dimension, actual: center.count)
+        }
         guard limit > 0, count > 0 else { return [] }
 
         let candidates = rows.map(candidates)
         if let candidates, candidates.isEmpty { return [] }
 
-        let scores = centered
-            ? try centeredScores(query.values, candidates: candidates)
+        let scores = centered || center != nil
+            ? try centeredScores(query.values, mean: center ?? meanRow(candidates: candidates))
             : try scores(query.values)
 
         return Self.best(scores, limit: limit, candidates: candidates)
