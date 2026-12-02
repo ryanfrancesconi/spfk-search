@@ -163,6 +163,9 @@ extension SynonymVocabulary {
             Log.error("Couldn't read SoundAnalysis's classification labels for related-word search:", error)
         }
 
+        // Detect Keywords writes Vision's "cloudy" as "clouds".
+        identifiers.append("clouds")
+
         return SynonymVocabulary(identifiers: identifiers)
     }()
 }

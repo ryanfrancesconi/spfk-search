@@ -26,6 +26,7 @@ enum CuratedSynonyms {
         ["railroad", "railway"],
         ["store", "shop"],
         ["flower", "blossom"],
+        ["cloudy", "clouds"],
     ]
 
     /// Maps each member to the other members of its group.
