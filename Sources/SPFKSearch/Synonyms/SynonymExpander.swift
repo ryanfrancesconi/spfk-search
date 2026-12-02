@@ -188,4 +188,8 @@ extension SynonymExpander {
     /// An expander over ``SynonymVocabulary/master``, built on first use. Touch it off the main
     /// thread before a synchronous caller needs it, since building embeds the whole vocabulary.
     public static let master = SynonymExpander(vocabulary: .master)
+
+    /// An expander over ``SynonymVocabulary/masterWithContentKeywords``, built on first use, with
+    /// the same off-main-thread caveat as ``master``.
+    public static let masterWithContentKeywords = SynonymExpander(vocabulary: .masterWithContentKeywords)
 }

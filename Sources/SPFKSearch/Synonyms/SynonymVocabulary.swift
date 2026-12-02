@@ -168,4 +168,8 @@ extension SynonymVocabulary {
 
         return SynonymVocabulary(identifiers: identifiers)
     }()
+
+    /// ``master`` plus ``ContentKeywordList``, for a product that writes the list's words.
+    /// Built on first use, embedding only the list words ``master`` lacks.
+    public static let masterWithContentKeywords: SynonymVocabulary = master.adding(identifiers: ContentKeywordList.words)
 }
