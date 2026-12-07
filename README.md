@@ -28,6 +28,15 @@ words. It parses, matches and ranks; it does not store or index files, and compu
 - Content keywords: a bundled list of common words, encoded once by a model's text half and
   cached, and the words of it a file's vector scores at or above a calibrated floor
 
+## Concurrency
+
+Swift 6 language mode with strict concurrency checking. Requests, criteria, `Searchable` types and
+`SimilarityIndex` are `Sendable` values, so matching and ranking run on any task, off the main
+actor. `SimilarityIndex` searches synchronously and checks cancellation between chunks of rows,
+throwing `CancellationError`. An element's search value is built on first read under a lock and
+shared by its copies; two racing first reads may both build it. `SearchPlaylistResolver` is
+`@MainActor`, and a later call supersedes a read still in flight.
+
 ## About
 
 Spongefork is the personal software projects of musician and developer [Ryan Francesconi](https://spongefork.com). Dedicated to creative sound manipulation, his first application, Spongefork, was released in 1999 for macOS 8. From 2026, Spongefork returns as his software container for more musical experimentation. In addition to [software releases](https://spongefork.com/shadowtag/), open source components can be found on his [GitHub page](https://github.com/ryanfrancesconi).
