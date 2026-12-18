@@ -3,6 +3,7 @@
 import Foundation
 import Numerics
 import SPFKBase
+import SPFKBaseTesting
 import SPFKTesting
 import Testing
 
