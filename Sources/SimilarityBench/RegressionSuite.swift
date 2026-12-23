@@ -17,10 +17,13 @@ enum RegressionSuite {
     static func run() async -> RegressionRun {
         var run = RegressionRun(bench: "similarity")
 
+        await run.calibrate(.start)
+
         for rows in rowCounts {
             await measure(rows: rows, into: &run)
         }
 
+        await run.calibrate(.end)
         return run
     }
 
