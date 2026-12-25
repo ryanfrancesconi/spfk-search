@@ -9,7 +9,7 @@ import SPFKBase
 /// alternatives instead, each part one term. A `"..."` run is one term matched as written.
 public struct SearchTextQuery: Sendable, Hashable {
     public struct Term: Sendable, Hashable {
-        /// Folded as `String.foldedForSearch`, whitespace collapsed to single spaces.
+        /// Folded as `SearchText.folded` folds it, whitespace collapsed to single spaces.
         public let text: String
         /// Typed inside quotes: never widened.
         public let isQuoted: Bool
@@ -18,7 +18,7 @@ public struct SearchTextQuery: Sendable, Hashable {
 
         /// `nil` when `text` folds to nothing.
         public init?(text: String, isQuoted: Bool = false, tier: SearchMatchTier = .literal) {
-            var folded = text.foldedForSearch
+            var folded = SearchText.folded(text)
                 .split(whereSeparator: \.isWhitespace)
                 .joined(separator: " ")
 

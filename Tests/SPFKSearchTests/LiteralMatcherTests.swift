@@ -11,7 +11,7 @@ final class LiteralMatcherTests {
     private func match(_ string: String, _ fields: [String], filenameFieldCount: Int = 0) -> LiteralMatch? {
         LiteralMatcher.match(
             SearchTextQuery(string: string),
-            fields: fields.map(\.foldedForSearch),
+            fields: fields.map(SearchText.folded),
             filenameFieldCount: filenameFieldCount
         )
     }

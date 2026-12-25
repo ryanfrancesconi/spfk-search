@@ -59,7 +59,7 @@ public struct DelimitedQuery: Sendable, Hashable, Equatable {
         originalString = string
 
         let delimiter = string.contains(",") ? "," : " "
-        let string = string.normalized
+        let string = SearchText.withoutCaseOrDiacritics(string)
 
         let split = string.splitDelimited(delimiter: delimiter).filter(\.isNotEmpty)
 

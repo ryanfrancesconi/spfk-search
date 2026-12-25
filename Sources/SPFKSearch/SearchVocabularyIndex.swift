@@ -6,7 +6,7 @@ import Foundation
 ///
 /// A word is a run of letters, 4 to 32 of them, cut at anything that is not a letter or a digit.
 /// A run holding a digit is not a word: file numbers and identifiers are never corrected to.
-/// The texts are expected folded as `String.foldedForSearch` folds them.
+/// The texts are expected folded as `SearchText.folded` folds them.
 public struct SearchVocabularyIndex: Sendable {
     /// The words of one length sharing a first letter, as scalars laid end to end.
     struct Bucket: Sendable {

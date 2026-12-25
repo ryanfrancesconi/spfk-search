@@ -28,7 +28,7 @@ extension Searchable {
 
     /// ``searchableValue`` folded as ``SearchTextQuery`` folds its terms.
     public var foldedSearchFields: [String] {
-        Self.searchValueIsNormalized ? searchableValue : searchableValue.map(\.foldedForSearch)
+        Self.searchValueIsNormalized ? searchableValue : searchableValue.map(SearchText.folded)
     }
 
     /// How `query` matches this element's fields, or `nil` when it does not.
@@ -65,6 +65,6 @@ extension Searchable {
 
     /// Folded the way query terms are, so a lowercase `"explo"` finds `"EXPLOSIONS"`.
     private static func foldedForNearMatch(_ candidate: String) -> String {
-        searchValueIsNormalized ? candidate : candidate.foldedForSearch
+        searchValueIsNormalized ? candidate : SearchText.folded(candidate)
     }
 }

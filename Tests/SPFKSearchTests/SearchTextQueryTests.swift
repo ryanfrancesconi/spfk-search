@@ -81,13 +81,13 @@ final class SearchTextQueryTests {
     @Test(arguments: ["Sci-Fi", "door_slam  01", "CAFÉ noir", "plain"])
     func aTermAgreesWithTheSharedFold(string: String) throws {
         let term = try #require(SearchTextQuery.Term(text: string))
-        let folded = string.foldedForSearch.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let folded = SearchText.folded(string).split(whereSeparator: \.isWhitespace).joined(separator: " ")
 
         #expect(term.text == folded)
     }
 
     @Test func theFoldReadsHyphenAndUnderscoreAsSpaces() {
-        #expect("Sci-Fi_Door Café".foldedForSearch == "sci fi door cafe")
+        #expect(SearchText.folded("Sci-Fi_Door Café") == "sci fi door cafe")
     }
 
     // MARK: Widening
