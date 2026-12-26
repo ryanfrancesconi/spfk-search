@@ -90,6 +90,18 @@ final class SearchTextQueryTests {
         #expect(SearchText.folded("Sci-Fi_Door Café") == "sci fi door cafe")
     }
 
+    /// Stored text and a typed phrase both pass here, and the phrase is found only if they agree.
+    @Test(arguments: ["Foley - Footsteps", " foley\t footsteps ", "Foley\u{A0}Footsteps"])
+    func theFoldLeavesSingleSpaces(string: String) {
+        #expect(SearchText.folded(string) == "foley footsteps")
+    }
+
+    /// Stored fields are separated by a line break, so one inside a field reads the same way.
+    @Test func theFoldKeepsLineBreaksAndATermDoesNot() throws {
+        #expect(SearchText.folded("Foley - \r\n\n footsteps") == "foley\nfootsteps")
+        #expect(try #require(SearchTextQuery.Term(text: "foley\nfootsteps")).text == "foley footsteps")
+    }
+
     // MARK: Widening
 
     @Test func alternativesJoinTheGroupOfTheirTerm() throws {
