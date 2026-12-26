@@ -16,16 +16,26 @@ public struct SearchSuggestionValue: Sendable, Hashable {
         case list
     }
 
+    /// Where the list offers the value's items.
+    public enum Section: Sendable, Hashable {
+        case words
+
+        /// Camera makes, camera models and lenses. Apart, as a few of them hold most of a photo library.
+        case cameras
+    }
+
     public let text: String
 
     /// How many times the value is stored.
     public let uses: Int
     public let form: Form
+    public let section: Section
 
-    public init(text: String, uses: Int, form: Form) {
+    public init(text: String, uses: Int, form: Form, section: Section = .words) {
         self.text = text
         self.uses = uses
         self.form = form
+        self.section = section
     }
 
     var items: [Substring] {
