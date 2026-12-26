@@ -10,13 +10,13 @@ import Testing
 struct SearchFieldCatalogTests {
     private let catalog = SearchFieldCatalog(
         entries: [
-            .init(id: "tag.title", title: "Title", groupID: "tag.common", groupTitle: "Common", kind: .text),
-            .init(id: "file.size", title: "Size", groupID: "file", groupTitle: "File", kind: .number(.bytes)),
-            .init(id: "tag.artist", title: "Artist", groupID: "tag.common", groupTitle: "Common", kind: .text),
+            .init(id: "tag.title", title: "Title", groupID: "tag.common", groupTitle: "Common", kind: .text, typedName: nil),
+            .init(id: "file.size", title: "Size", groupID: "file", groupTitle: "File", kind: .number(.bytes), typedName: nil),
+            .init(id: "tag.artist", title: "Artist", groupID: "tag.common", groupTitle: "Common", kind: .text, typedName: nil),
         ],
         dynamic: { id in
             guard id.hasPrefix("custom.") else { return nil }
-            return .init(id: id, title: String(id.dropFirst(7)), groupID: "custom", groupTitle: "Custom", kind: .text)
+            return .init(id: id, title: String(id.dropFirst(7)), groupID: "custom", groupTitle: "Custom", kind: .text, typedName: nil)
         }
     )
 

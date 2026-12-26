@@ -11,12 +11,17 @@ public struct SearchFieldCatalog: Sendable {
         public let groupTitle: String
         public let kind: SearchFieldKind
 
-        public init(id: String, title: String, groupID: String, groupTitle: String, kind: SearchFieldKind) {
+        /// The name that means this field in typed text, whatever language `title` is in, or `nil`
+        /// when typed text cannot name it.
+        public let typedName: String?
+
+        public init(id: String, title: String, groupID: String, groupTitle: String, kind: SearchFieldKind, typedName: String?) {
             self.id = id
             self.title = title
             self.groupID = groupID
             self.groupTitle = groupTitle
             self.kind = kind
+            self.typedName = typedName
         }
     }
 

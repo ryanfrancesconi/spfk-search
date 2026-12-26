@@ -22,6 +22,9 @@ words. It parses, matches and ranks; it does not store or index files, and compu
 - Widening of a query to singulars and to related words within a vocabulary (`SynonymExpander`),
   each ranked below what was typed
 - Correction of a typed word to the nearest words a library holds (`SearchVocabularyIndex`)
+- Completion of the word being typed (`SearchCompletionContext`) from the words and phrases a
+  library holds (`SearchSuggestionIndex`) and the names of searchable fields, written so that the
+  completed text reads back as the word, phrase or field offered
 - A search request can carry a reference (files, or a place) as well as text and criteria
 - Similarity vectors, the protocols a model's media and text halves conform to, and a brute-force
   cosine top-K index over half-precision rows (`SimilarityIndex`)

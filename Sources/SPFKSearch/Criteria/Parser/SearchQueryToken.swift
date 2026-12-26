@@ -44,6 +44,20 @@ struct SearchQueryToken {
         guard kind == .word, let first = text.first, first.isNumber || "+-.".contains(first) else { return false }
         return Double(text) != nil
     }
+
+    /// Whether `text` is `-word`, which reads as `NOT word`. The dash of `-14` belongs to the number.
+    var isNegated: Bool {
+        guard kind == .word, text.hasPrefix("-"), let next = text.dropFirst().first else { return false }
+        return !next.isNumber && next != "."
+    }
+
+    /// Whether typed `text` is read as one word matched as written, needing no quotes.
+    static func isPlainWord(_ text: String) -> Bool {
+        let tokens = tokenize(text)
+        guard tokens.count == 1, let token = tokens.first, token.isValue, token.text == text else { return false }
+
+        return !token.isNumber && !text.hasPrefix("-") && !text.contains(",")
+    }
 }
 
 // MARK: - Tokenizing

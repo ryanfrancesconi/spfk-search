@@ -127,7 +127,7 @@ public struct SearchQueryParser {
             return .group(.none, [parseUnary()])
         }
 
-        guard let first = rest.first, !first.isNumber, first != "." else { return nil }
+        guard token.isNegated else { return nil }
 
         tokens[index].text = String(rest)
         tokens[index].range = source.index(after: token.range.lowerBound) ..< token.range.upperBound
