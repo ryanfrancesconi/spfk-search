@@ -24,6 +24,7 @@ private struct StubResolver: SearchFieldResolving {
         "type": .init(fieldID: "file.type", kind: .enumeration([
             .init(value: "wav", title: "WAV"), .init(value: "mp3", title: "MP3"),
         ])),
+        "format": .init(fieldID: "file.format", kind: .openChoice),
         "dirty": .init(fieldID: "state.dirty", kind: .bool),
         "keywords": .init(fieldID: "keywords", kind: .list),
     ]
@@ -97,6 +98,18 @@ struct SearchQueryParserTests {
         // A number before the colon is not a misspelled field.
         #expect(parse("10:30").diagnostics.isEmpty)
         #expect(parse("10:30").criteria == .text("10:30"))
+    }
+
+    /// No list holds these values, so nothing may reject them.
+    @Test(arguments: [
+        ("format == XYZ", SearchOperator.is, SearchOperand.text("xyz")),
+        ("format != xyz", .isNot, .text("xyz")),
+        ("format ^= x", .beginsWith, .text("x")),
+        ("format in (JPG, xyz)", .isAnyOf, .list(["jpg", "xyz"])),
+    ])
+    func anOpenChoiceAcceptsAnyValue(text: String, op: SearchOperator, operand: SearchOperand) {
+        #expect(criteria(text) == rule("file.format", op, operand))
+        #expect(parse(text).diagnostics.isEmpty)
     }
 
     // MARK: - Grammar

@@ -77,7 +77,8 @@ extension SearchQueryParser {
         return choiceValue(value, kind: kind).map { (op, .text($0)) }
     }
 
-    /// An enumeration option's persisted value, matched by value or title, or a color name.
+    /// An enumeration option's persisted value, matched by value or title, a color name, or an open
+    /// choice's text lowercased.
     static func choiceValue(_ text: String, kind: SearchFieldKind) -> Result<String, SearchQueryDiagnostic.Kind> {
         switch kind {
         case let .enumeration(options):
@@ -88,6 +89,9 @@ extension SearchQueryParser {
 
         case .color:
             return ColorName(rawValue: text.lowercased()).map { .success($0.rawValue) } ?? .failure(.invalidValue)
+
+        case .openChoice:
+            return .success(text.lowercased())
 
         default:
             return .failure(.invalidOperator)

@@ -107,6 +107,8 @@ extension SearchQueryParser {
         let typed: Result<(SearchOperator, SearchOperand), SearchQueryDiagnostic.Kind> = switch resolution.kind {
         case .text, .list:
             textComparison(symbol: symbol, value: value)
+        case .openChoice:
+            textComparison(symbol: symbol, value: value.lowercased())
         case .number, .duration, .rating:
             numericComparison(symbol: symbol, value: value, kind: resolution.kind)
         case .date:

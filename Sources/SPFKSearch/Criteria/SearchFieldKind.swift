@@ -11,6 +11,9 @@ public enum SearchFieldKind: Sendable, Hashable {
     case bool
     case enumeration([SearchEnumOption])
 
+    /// One of a set of values only the library knows, such as its file types. Any text is accepted.
+    case openChoice
+
     /// Several text values, such as keywords.
     case list
 
@@ -40,6 +43,8 @@ public enum SearchFieldKind: Sendable, Hashable {
             [.isTrue, .isFalse]
         case .enumeration, .color:
             [.is, .isNot, .isAnyOf, .isEmpty, .isNotEmpty]
+        case .openChoice:
+            [.is, .isNot, .isAnyOf, .contains, .doesNotContain, .beginsWith, .endsWith, .isEmpty, .isNotEmpty]
         case .list:
             [.contains, .doesNotContain, .isEmpty, .isNotEmpty]
         case .playlist:
