@@ -25,7 +25,8 @@ public enum SearchText {
 
     /// `text` with each line trimmed, each run of whitespace in it one space, and empty lines dropped.
     public static func collapsingWhitespace(_ text: String) -> String {
-        guard needsCollapsing(text) else { return text }
+        var text = text
+        guard text.withUTF8(needsCollapsing) else { return text }
 
         return text.split(whereSeparator: \.isNewline)
             .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
@@ -34,10 +35,28 @@ public enum SearchText {
     }
 
     /// Most text needs nothing, and every field of a library passes here.
-    private static func needsCollapsing(_ text: String) -> Bool {
+    private static func needsCollapsing(_ utf8: UnsafeBufferPointer<UInt8>) -> Bool {
         var isAfterSpace = true
 
-        for scalar in text.unicodeScalars {
+        for byte in utf8 {
+            if byte == 0x20 || byte == 0x0A {
+                if isAfterSpace { return true }
+                isAfterSpace = true
+            } else {
+                // Tab through carriage return are the rest of ASCII's whitespace.
+                if byte >= 0x09, byte <= 0x0D { return true }
+                if byte >= 0x80 { return needsCollapsing(String(decoding: utf8, as: UTF8.self).unicodeScalars) }
+                isAfterSpace = false
+            }
+        }
+
+        return isAfterSpace && !utf8.isEmpty
+    }
+
+    private static func needsCollapsing(_ scalars: String.UnicodeScalarView) -> Bool {
+        var isAfterSpace = true
+
+        for scalar in scalars {
             if scalar == " " || scalar == "\n" {
                 if isAfterSpace { return true }
                 isAfterSpace = true
@@ -47,6 +66,6 @@ public enum SearchText {
             }
         }
 
-        return isAfterSpace && !text.isEmpty
+        return isAfterSpace && !scalars.isEmpty
     }
 }
